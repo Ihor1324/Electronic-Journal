@@ -1,0 +1,124 @@
+
+using Electronic_Journal.Data;
+using Electronic_Journal.Models;
+
+namespace Electronic_Journal
+{
+    public partial class LoginForm : Form
+    {
+        public LoginForm()
+        {
+            InitializeComponent();
+        }
+
+        public AuthenticatedUser? CurrentUser { get; private set; }
+
+        private void btnLogin_Click(object sender, EventArgs e)
+        {
+            string username = txtUsername.Text.Trim();
+            string password = txtPassword.Text;
+
+            if (string.IsNullOrWhiteSpace(username))
+            {
+                MessageBox.Show("Введіть логін.");
+                txtUsername.Focus();
+                return;
+            }
+
+            if (string.IsNullOrWhiteSpace(password))
+            {
+                MessageBox.Show("Введіть пароль.");
+                txtPassword.Focus();
+                return;
+            }
+
+            try
+            {
+                AuthenticatedUser? user =
+                    AuthenticationService.Authenticate(username, password);
+
+                if (user == null)
+                {
+                    MessageBox.Show(
+                        "Неправильний логін або пароль.",
+                        "Помилка авторизації",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning
+                    );
+
+                    txtPassword.Clear();
+                    txtPassword.Focus();
+                    return;
+                }
+
+                CurrentUser = user;
+
+                switch (user.Role)
+                {
+                    case "Admin":
+                        this.Hide();
+
+                        using (AdminDashboard dashboard = new AdminDashboard())
+                        {
+                            dashboard.ShowDialog();
+                        }
+
+                        this.Show();
+                        txtPassword.Clear();
+                        txtPassword.Focus();
+                        break;
+
+                    case "Teacher":
+                        MessageBox.Show(
+                            "Інтерфейс викладача ще розробляється.",
+                            "Авторизація успішна",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information
+                        );
+                        break;
+
+                    case "Student":
+                        MessageBox.Show(
+                            "Інтерфейс студента ще розробляється.",
+                            "Авторизація успішна",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information
+                        );
+                        break;
+
+                    default:
+                        MessageBox.Show(
+                            "Невідома роль користувача.",
+                            "Помилка",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Warning
+                        );
+                        break;
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    "Не вдалося виконати авторизацію.\n\n" + ex.Message,
+                    "Помилка",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+            }
+        }
+
+        private void LoginForm_Load(object sender, EventArgs e)
+        {
+        }
+
+        private void chkShowPassword_CheckedChanged(object sender, EventArgs e)
+        {
+            txtPassword.UseSystemPasswordChar = !chkShowPassword.Checked;
+        }
+
+        private void pnlLogin_Paint(object sender, PaintEventArgs e)
+        {
+        }
+    }
+}
+
