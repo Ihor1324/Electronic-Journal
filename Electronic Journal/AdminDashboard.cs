@@ -16,9 +16,8 @@ namespace Electronic_Journal
             InitializeComponent();
 
             InitializeNavigation();
-
-            LoadStatistics();
         }
+            
 
 
         // Налаштування навігації
@@ -45,15 +44,7 @@ namespace Electronic_Journal
             activeButton = btnHome;
             UpdateActiveButton();
         }
-        private void LoadStatistics()
-        {
-            lblStudentsCount.Text = StatisticsService.GetStudentsCount().ToString();
-            lblTeachersCount.Text = StatisticsService.GetTeachersCount().ToString();
-            lblGroupsCount.Text = StatisticsService.GetGroupsCount().ToString();
-            lblSubjectsCount.Text = StatisticsService.GetSubjectsCount().ToString();
-            lblAccountsCount.Text = StatisticsService.GetAccountsCount().ToString();
-            lblActiveUsersCount.Text = StatisticsService.GetActiveUsersCount().ToString();
-        }
+        
         private void LoadPage(UserControl page)
         {
             pnlContent.Controls.Clear();
@@ -140,12 +131,17 @@ namespace Electronic_Journal
                 switch (button.Name)
                 {
                     case "btnHome":
-                        pnlContent.Controls.Clear();
-                        LoadStatistics();
+                        LoadPage(new HomePage());
+
+                        // LoadStatistics();
                         break;
 
                     case "btnStudents":
                         LoadPage(new StudentsPage());
+                        break;
+
+                    case "btnTeachers":
+                        LoadPage(new TeachersPage());
                         break;
                 }
             }

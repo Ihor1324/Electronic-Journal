@@ -13,5 +13,7 @@ namespace Electronic_Journal.Models
         public string LastName { get; set; } = string.Empty;
 
         public int GroupId { get; set; }
+
+        public string GroupName { get; set; } = string.Empty;
     }
 }

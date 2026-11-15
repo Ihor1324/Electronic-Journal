@@ -15,6 +15,8 @@ namespace Electronic_Journal.Forms.Pages
         private DataGridViewTextBoxColumn colFirstName;
         private DataGridViewTextBoxColumn colLastName;
         private DataGridViewTextBoxColumn colGroup;
-        private DataGridViewTextBoxColumn colActions;
+        private DataGridViewButtonColumn colActions;
+        private Button btnActiveStudents;
+        private Button btnArchivedStudents;
     }
 }

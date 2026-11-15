@@ -60,7 +60,7 @@ namespace Electronic_Journal
 
                         using (AdminDashboard dashboard = new AdminDashboard())
                         {
-                            dashboard.ShowDialog();
+                            dashboard.ShowDialog(this);
                         }
 
                         this.Show();
