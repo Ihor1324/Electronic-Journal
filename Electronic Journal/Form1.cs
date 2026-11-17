@@ -58,7 +58,7 @@ namespace Electronic_Journal
                     case "Admin":
                         this.Hide();
 
-                        using (AdminDashboard dashboard = new AdminDashboard())
+                        using (AdminDashboard dashboard = new AdminDashboard(user))
                         {
                             dashboard.ShowDialog(this);
                         }

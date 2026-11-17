@@ -1,9 +1,10 @@
-﻿using System;
+﻿using Electronic_Journal.Data;
+using Electronic_Journal.Forms.Pages;
+using Electronic_Journal.Models;
+using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
-using Electronic_Journal.Data;
-using Electronic_Journal.Forms.Pages;
 
 namespace Electronic_Journal
 {
@@ -11,13 +12,17 @@ namespace Electronic_Journal
     {
         private Button? activeButton;
 
-        public AdminDashboard()
+        private readonly AuthenticatedUser _currentUser;
+
+        public AdminDashboard(AuthenticatedUser user)
         {
             InitializeComponent();
 
+            _currentUser = user;
+
             InitializeNavigation();
         }
-            
+
 
 
         // Налаштування навігації
@@ -30,8 +35,6 @@ namespace Electronic_Journal
                 btnTeachers,
                 btnGroups,
                 btnSubjects,
-                btnGrades,
-                btnAccounts,
                 btnSettings
             };
 
@@ -44,7 +47,7 @@ namespace Electronic_Journal
             activeButton = btnHome;
             UpdateActiveButton();
         }
-        
+
         private void LoadPage(UserControl page)
         {
             pnlContent.Controls.Clear();
@@ -143,6 +146,18 @@ namespace Electronic_Journal
                     case "btnTeachers":
                         LoadPage(new TeachersPage());
                         break;
+
+                    case "btnGroups":
+                        LoadPage(new GroupsPage());
+                        break;
+
+                    case "btnSubjects":
+                        LoadPage(new SubjectsPage());
+                        break;
+
+                    case "btnSettings":
+                        LoadPage(new Settingpage(_currentUser));
+                        break;
                 }
             }
         }
@@ -157,8 +172,6 @@ namespace Electronic_Journal
                 btnTeachers,
                 btnGroups,
                 btnSubjects,
-                btnGrades,
-                btnAccounts,
                 btnSettings
             };
 
@@ -228,6 +241,11 @@ namespace Electronic_Journal
         }
 
         private void pnlContent_Paint(object sender, PaintEventArgs e)
+        {
+
+        }
+
+        private void pnlTopBar_Paint(object sender, PaintEventArgs e)
         {
 
         }

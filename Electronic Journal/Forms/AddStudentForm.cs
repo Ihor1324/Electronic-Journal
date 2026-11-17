@@ -11,10 +11,21 @@ namespace Electronic_Journal.Forms
 {
     public partial class AddStudentForm : Form
     {
-        public AddStudentForm()
+        private int? _selectedGroupId;
+
+        public AddStudentForm(int? groupId = null)
         {
             InitializeComponent();
+
+            _selectedGroupId = groupId;
+
             LoadGroups();
+
+            if (_selectedGroupId.HasValue)
+            {
+                cmbGroup.Enabled = false;
+            }
+
             chkShowPassword.CheckedChanged += chkShowPassword_CheckedChanged;
             btnCreate.Click += btnCreate_Click;
         }
@@ -22,14 +33,50 @@ namespace Electronic_Journal.Forms
         {
             cmbGroup.Items.Clear();
 
-            var groups = StudentService.GetAllGroups();
-
-            foreach (string group in groups)
+            using (var connection = DatabaseConnection.GetConnection())
             {
-                cmbGroup.Items.Add(group);
+                connection.Open();
+
+                string query = @"
+            SELECT group_id, group_number, group_name
+            FROM dbo.[Group]
+            WHERE is_active = 1
+            ORDER BY group_number;";
+
+                using (var command = new Microsoft.Data.SqlClient.SqlCommand(query, connection))
+                using (var reader = command.ExecuteReader())
+                {
+                    while (reader.Read())
+                    {
+                        int groupId = reader.GetInt32(0);
+                        string groupNumber = reader.GetString(1);
+                        string groupName = reader.GetString(2);
+
+                        cmbGroup.Items.Add(new KeyValuePair<int, string>(
+                            groupId,
+                            $"{groupNumber} — {groupName}"
+                        ));
+                    }
+                }
             }
 
-            if (cmbGroup.Items.Count > 0)
+            cmbGroup.DisplayMember = "Value";
+            cmbGroup.ValueMember = "Key";
+
+            if (_selectedGroupId.HasValue)
+            {
+                for (int i = 0; i < cmbGroup.Items.Count; i++)
+                {
+                    var item = (KeyValuePair<int, string>)cmbGroup.Items[i];
+
+                    if (item.Key == _selectedGroupId.Value)
+                    {
+                        cmbGroup.SelectedIndex = i;
+                        break;
+                    }
+                }
+            }
+            else if (cmbGroup.Items.Count > 0)
             {
                 cmbGroup.SelectedIndex = 0;
             }
@@ -94,21 +141,13 @@ namespace Electronic_Journal.Forms
             {
                 int groupId;
 
-                // Отримуємо ID вибраної групи з бази даних
-                using (var connection = DatabaseConnection.GetConnection())
+                if (_selectedGroupId.HasValue)
                 {
-                    connection.Open();
-
-                    using (var command = new Microsoft.Data.SqlClient.SqlCommand(
-                        "SELECT group_id FROM dbo.[Group] WHERE group_name = @groupName",
-                        connection))
-                    {
-                        command.Parameters.AddWithValue(
-                            "@groupName",
-                            cmbGroup.SelectedItem.ToString());
-
-                        groupId = (int)command.ExecuteScalar();
-                    }
+                    groupId = _selectedGroupId.Value;
+                }
+                else
+                {
+                    groupId = ((KeyValuePair<int, string>)cmbGroup.SelectedItem).Key;
                 }
 
                 StudentService.CreateStudentWithAccount(

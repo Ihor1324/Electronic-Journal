@@ -31,9 +31,7 @@
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(AdminDashboard));
             pnlSidebar = new Panel();
             btnSettings = new Button();
-            btnAccounts = new Button();
             btnHome = new Button();
-            btnGrades = new Button();
             lblAppSubtitle = new Label();
             btnGroups = new Button();
             lblAppName = new Label();
@@ -43,16 +41,18 @@
             pnlTopBar = new Panel();
             sqlCommand1 = new Microsoft.Data.SqlClient.SqlCommand();
             pnlContent = new Panel();
+            label3 = new Label();
+            label2 = new Label();
+            label1 = new Label();
             pnlSidebar.SuspendLayout();
+            pnlContent.SuspendLayout();
             SuspendLayout();
             // 
             // pnlSidebar
             // 
             pnlSidebar.BackColor = Color.FromArgb(30, 41, 59);
             pnlSidebar.Controls.Add(btnSettings);
-            pnlSidebar.Controls.Add(btnAccounts);
             pnlSidebar.Controls.Add(btnHome);
-            pnlSidebar.Controls.Add(btnGrades);
             pnlSidebar.Controls.Add(lblAppSubtitle);
             pnlSidebar.Controls.Add(btnGroups);
             pnlSidebar.Controls.Add(lblAppName);
@@ -75,32 +75,13 @@
             btnSettings.ForeColor = Color.White;
             btnSettings.Image = (Image)resources.GetObject("btnSettings.Image");
             btnSettings.ImageAlign = ContentAlignment.MiddleLeft;
-            btnSettings.Location = new Point(15, 470);
+            btnSettings.Location = new Point(15, 628);
             btnSettings.Name = "btnSettings";
             btnSettings.Size = new Size(210, 42);
             btnSettings.TabIndex = 10;
             btnSettings.Text = "      Налаштування";
             btnSettings.TextAlign = ContentAlignment.MiddleLeft;
             btnSettings.UseVisualStyleBackColor = false;
-            // 
-            // btnAccounts
-            // 
-            btnAccounts.BackColor = Color.FromArgb(30, 41, 59);
-            btnAccounts.Cursor = Cursors.Hand;
-            btnAccounts.FlatAppearance.BorderSize = 0;
-            btnAccounts.FlatStyle = FlatStyle.Flat;
-            btnAccounts.Font = new Font("Segoe UI", 10F);
-            btnAccounts.ForeColor = Color.White;
-            btnAccounts.Image = (Image)resources.GetObject("btnAccounts.Image");
-            btnAccounts.ImageAlign = ContentAlignment.MiddleLeft;
-            btnAccounts.Location = new Point(15, 420);
-            btnAccounts.Name = "btnAccounts";
-            btnAccounts.Size = new Size(210, 42);
-            btnAccounts.TabIndex = 6;
-            btnAccounts.Text = "      Облікові записи";
-            btnAccounts.TextAlign = ContentAlignment.MiddleLeft;
-            btnAccounts.UseVisualStyleBackColor = false;
-            btnAccounts.Click += btnAccounts_Click;
             // 
             // btnHome
             // 
@@ -122,24 +103,6 @@
             btnHome.TextImageRelation = TextImageRelation.ImageBeforeText;
             btnHome.UseVisualStyleBackColor = false;
             btnHome.Click += btnHome_Click;
-            // 
-            // btnGrades
-            // 
-            btnGrades.BackColor = Color.FromArgb(30, 41, 59);
-            btnGrades.Cursor = Cursors.Hand;
-            btnGrades.FlatAppearance.BorderSize = 0;
-            btnGrades.FlatStyle = FlatStyle.Flat;
-            btnGrades.Font = new Font("Segoe UI", 10F);
-            btnGrades.ForeColor = Color.White;
-            btnGrades.Image = (Image)resources.GetObject("btnGrades.Image");
-            btnGrades.ImageAlign = ContentAlignment.MiddleLeft;
-            btnGrades.Location = new Point(15, 370);
-            btnGrades.Name = "btnGrades";
-            btnGrades.Size = new Size(210, 42);
-            btnGrades.TabIndex = 7;
-            btnGrades.Text = "      Журнал оцінок";
-            btnGrades.TextAlign = ContentAlignment.MiddleLeft;
-            btnGrades.UseVisualStyleBackColor = false;
             // 
             // lblAppSubtitle
             // 
@@ -247,6 +210,7 @@
             pnlTopBar.Name = "pnlTopBar";
             pnlTopBar.Size = new Size(938, 70);
             pnlTopBar.TabIndex = 1;
+            pnlTopBar.Paint += pnlTopBar_Paint;
             // 
             // sqlCommand1
             // 
@@ -255,12 +219,48 @@
             // 
             // pnlContent
             // 
+            pnlContent.Controls.Add(label3);
+            pnlContent.Controls.Add(label2);
+            pnlContent.Controls.Add(label1);
             pnlContent.Dock = DockStyle.Fill;
             pnlContent.Location = new Point(240, 70);
             pnlContent.Name = "pnlContent";
             pnlContent.Size = new Size(938, 624);
             pnlContent.TabIndex = 3;
             pnlContent.Paint += pnlContent_Paint;
+            // 
+            // label3
+            // 
+            label3.Font = new Font("Segoe UI", 14F, FontStyle.Bold, GraphicsUnit.Point, 204);
+            label3.ForeColor = Color.Black;
+            label3.Location = new Point(6, 131);
+            label3.Name = "label3";
+            label3.Size = new Size(841, 120);
+            label3.TabIndex = 5;
+            label3.Text = "Керуйте студентами, викладачами, навчальними групами \r\nта предметами в одному місці.";
+            label3.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // label2
+            // 
+            label2.Font = new Font("Segoe UI", 14F, FontStyle.Bold, GraphicsUnit.Point, 204);
+            label2.ForeColor = Color.Black;
+            label2.Location = new Point(6, 67);
+            label2.Name = "label2";
+            label2.Size = new Size(633, 64);
+            label2.TabIndex = 4;
+            label2.Text = "Панель адміністратора";
+            label2.TextAlign = ContentAlignment.MiddleLeft;
+            // 
+            // label1
+            // 
+            label1.Font = new Font("Segoe UI", 20F, FontStyle.Bold, GraphicsUnit.Point, 204);
+            label1.ForeColor = Color.Black;
+            label1.Location = new Point(6, 13);
+            label1.Name = "label1";
+            label1.Size = new Size(756, 64);
+            label1.TabIndex = 3;
+            label1.Text = "Вітаємо в електронному журналі!\r\n\r\n";
+            label1.TextAlign = ContentAlignment.MiddleLeft;
             // 
             // AdminDashboard
             // 
@@ -277,6 +277,7 @@
             Text = "Електронний журнал — Адміністратор";
             Load += AdminDashboard_Load;
             pnlSidebar.ResumeLayout(false);
+            pnlContent.ResumeLayout(false);
             ResumeLayout(false);
         }
 
@@ -288,13 +289,14 @@
         private Label lblAppSubtitle;
         private Button btnSubjects;
         private Button btnGroups;
-        private Button btnGrades;
-        private Button btnAccounts;
         private Button btnTeachers;
         private Button btnStudents;
         private Button btnSettings;
         private Panel pnlTopBar;
         private Microsoft.Data.SqlClient.SqlCommand sqlCommand1;
         private Panel pnlContent;
+        private Label label1;
+        private Label label3;
+        private Label label2;
     }
 }
