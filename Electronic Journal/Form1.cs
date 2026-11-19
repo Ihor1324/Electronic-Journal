@@ -69,12 +69,16 @@ namespace Electronic_Journal
                         break;
 
                     case "Teacher":
-                        MessageBox.Show(
-                            "Інтерфейс викладача ще розробляється.",
-                            "Авторизація успішна",
-                            MessageBoxButtons.OK,
-                            MessageBoxIcon.Information
-                        );
+                        this.Hide();
+
+                        using (TeacherDashboard dashboard = new TeacherDashboard(user))
+                        {
+                            dashboard.ShowDialog(this);
+                        }
+
+                        this.Show();
+                        txtPassword.Clear();
+                        txtPassword.Focus();
                         break;
 
                     case "Student":
