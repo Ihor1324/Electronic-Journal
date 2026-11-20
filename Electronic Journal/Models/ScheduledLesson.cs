@@ -1,13 +1,14 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
-using System;
 
 namespace Electronic_Journal.Models
 {
     public class ScheduledLesson
     {
         public int ScheduleId { get; set; }
+
+        public int LessonNumber { get; set; }
 
         public DateTime LessonDate { get; set; }
 

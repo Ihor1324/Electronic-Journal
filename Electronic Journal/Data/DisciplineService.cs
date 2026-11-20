@@ -96,6 +96,109 @@ namespace Electronic_Journal.Data
 
             return disciplines;
         }
+
+        public static List<Discipline> GetDisciplinesByTeacher(int teacherId)
+        {
+            List<Discipline> disciplines = new List<Discipline>();
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            {
+                connection.Open();
+
+                string query = @"
+            SELECT
+                d.discipline_id,
+                d.discipline_name,
+                t.teacher_id,
+                t.first_name + N' ' + t.last_name AS teacher_name,
+                g.group_id,
+                g.group_number,
+                d.is_active
+            FROM Discipline d
+            INNER JOIN Teacher t ON d.teacher_id = t.teacher_id
+            INNER JOIN [Group] g ON d.group_id = g.group_id
+            WHERE d.teacher_id = @TeacherId
+                AND d.is_active = 1
+                AND t.is_active = 1
+                AND g.is_active = 1
+            ORDER BY d.discipline_name;";
+
+                using (SqlCommand command = new SqlCommand(query, connection))
+                {
+                    command.Parameters.AddWithValue("@TeacherId", teacherId);
+
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            disciplines.Add(new Discipline
+                            {
+                                DisciplineId = reader.GetInt32(0),
+                                DisciplineName = reader.GetString(1),
+                                TeacherId = reader.GetInt32(2),
+                                TeacherName = reader.GetString(3),
+                                GroupId = reader.GetInt32(4),
+                                GroupNumber = reader.GetString(5),
+                                IsActive = reader.GetBoolean(6)
+                            });
+                        }
+                    }
+                }
+            }
+
+            return disciplines;
+        }
+
+        public static List<Discipline> GetArchivedDisciplinesByTeacher(int teacherId)
+        {
+            List<Discipline> disciplines = new List<Discipline>();
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            {
+                connection.Open();
+
+                string query = @"
+            SELECT
+                d.discipline_id,
+                d.discipline_name,
+                t.teacher_id,
+                t.first_name + N' ' + t.last_name AS teacher_name,
+                g.group_id,
+                g.group_number,
+                d.is_active
+            FROM Discipline d
+            INNER JOIN Teacher t ON d.teacher_id = t.teacher_id
+            INNER JOIN [Group] g ON d.group_id = g.group_id
+            WHERE d.teacher_id = @TeacherId
+                AND d.is_active = 0
+            ORDER BY d.discipline_name;";
+
+                using (SqlCommand command = new SqlCommand(query, connection))
+                {
+                    command.Parameters.AddWithValue("@TeacherId", teacherId);
+
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            disciplines.Add(new Discipline
+                            {
+                                DisciplineId = reader.GetInt32(0),
+                                DisciplineName = reader.GetString(1),
+                                TeacherId = reader.GetInt32(2),
+                                TeacherName = reader.GetString(3),
+                                GroupId = reader.GetInt32(4),
+                                GroupNumber = reader.GetString(5),
+                                IsActive = reader.GetBoolean(6)
+                            });
+                        }
+                    }
+                }
+            }
+
+            return disciplines;
+        }
+
         public static Discipline? GetDisciplineById(int disciplineId)
         {
             using (SqlConnection connection = DatabaseConnection.GetConnection())

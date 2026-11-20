@@ -2,6 +2,7 @@
 using Microsoft.Data.SqlClient;
 using System;
 using System.Collections.Generic;
+using Electronic_Journal.Data;
 
 namespace Electronic_Journal.Data
 {

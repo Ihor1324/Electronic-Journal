@@ -134,15 +134,11 @@ namespace Electronic_Journal
                     break;
 
                 case "btnSchedule":
-                    LoadPage(new TeacherSchedulePage());
+                    LoadPage(new TeacherSchedulePage(_currentUser));
                     break;
 
                 case "btnSubjects":
-                    MessageBox.Show(
-                        "Сторінка предметів ще розробляється.",
-                        "Інформація",
-                        MessageBoxButtons.OK,
-                        MessageBoxIcon.Information);
+                    LoadPage(new TeacherSubjectPage(_currentUser, LoadPage));
                     break;
             }
         }
