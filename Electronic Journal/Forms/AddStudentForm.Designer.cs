@@ -123,7 +123,7 @@
             cmbGroup.FormattingEnabled = true;
             cmbGroup.Location = new Point(30, 296);
             cmbGroup.Name = "cmbGroup";
-            cmbGroup.Size = new Size(250, 38);
+            cmbGroup.Size = new Size(450, 38);
             cmbGroup.TabIndex = 7;
             // 
             // lblAccountInfo

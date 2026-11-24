@@ -28,43 +28,43 @@
         /// </summary>
         private void InitializeComponent()
         {
-            btnGrades = new Button();
             btnAttendance = new Button();
+            btnGrades = new Button();
             lblTitle = new Label();
             btnBack = new Button();
             dgvJournal = new DataGridView();
             ((System.ComponentModel.ISupportInitialize)dgvJournal).BeginInit();
             SuspendLayout();
             // 
-            // btnGrades
-            // 
-            btnGrades.BackColor = Color.FromArgb(220, 226, 235);
-            btnGrades.Cursor = Cursors.Hand;
-            btnGrades.FlatAppearance.BorderSize = 0;
-            btnGrades.FlatStyle = FlatStyle.Flat;
-            btnGrades.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            btnGrades.ForeColor = Color.FromArgb(30, 41, 59);
-            btnGrades.Location = new Point(318, 46);
-            btnGrades.Name = "btnGrades";
-            btnGrades.Size = new Size(156, 36);
-            btnGrades.TabIndex = 26;
-            btnGrades.Text = "Відвідуваність";
-            btnGrades.UseVisualStyleBackColor = false;
-            // 
             // btnAttendance
             // 
-            btnAttendance.BackColor = Color.FromArgb(37, 99, 235);
+            btnAttendance.BackColor = Color.FromArgb(220, 226, 235);
             btnAttendance.Cursor = Cursors.Hand;
             btnAttendance.FlatAppearance.BorderSize = 0;
             btnAttendance.FlatStyle = FlatStyle.Flat;
             btnAttendance.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            btnAttendance.ForeColor = Color.White;
-            btnAttendance.Location = new Point(202, 46);
+            btnAttendance.ForeColor = Color.FromArgb(30, 41, 59);
+            btnAttendance.Location = new Point(318, 46);
             btnAttendance.Name = "btnAttendance";
-            btnAttendance.Size = new Size(110, 36);
-            btnAttendance.TabIndex = 25;
-            btnAttendance.Text = "Оцінки";
+            btnAttendance.Size = new Size(156, 36);
+            btnAttendance.TabIndex = 26;
+            btnAttendance.Text = "Відвідуваність";
             btnAttendance.UseVisualStyleBackColor = false;
+            // 
+            // btnGrades
+            // 
+            btnGrades.BackColor = Color.FromArgb(37, 99, 235);
+            btnGrades.Cursor = Cursors.Hand;
+            btnGrades.FlatAppearance.BorderSize = 0;
+            btnGrades.FlatStyle = FlatStyle.Flat;
+            btnGrades.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            btnGrades.ForeColor = Color.White;
+            btnGrades.Location = new Point(202, 46);
+            btnGrades.Name = "btnGrades";
+            btnGrades.Size = new Size(110, 36);
+            btnGrades.TabIndex = 25;
+            btnGrades.Text = "Оцінки";
+            btnGrades.UseVisualStyleBackColor = false;
             // 
             // lblTitle
             // 
@@ -115,8 +115,8 @@
             BackColor = Color.FromArgb(245, 247, 250);
             Controls.Add(dgvJournal);
             Controls.Add(btnBack);
-            Controls.Add(btnGrades);
             Controls.Add(btnAttendance);
+            Controls.Add(btnGrades);
             Controls.Add(lblTitle);
             MinimumSize = new Size(800, 500);
             Name = "TeacherJournalPage";
@@ -129,8 +129,8 @@
 
         #endregion
 
-        private Button btnGrades;
         private Button btnAttendance;
+        private Button btnGrades;
         private Label lblTitle;
         private Button btnBack;
         private DataGridView dgvJournal;

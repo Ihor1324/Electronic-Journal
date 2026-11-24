@@ -108,7 +108,7 @@
             cmbGroup.FormattingEnabled = true;
             cmbGroup.Location = new Point(12, 278);
             cmbGroup.Name = "cmbGroup";
-            cmbGroup.Size = new Size(250, 38);
+            cmbGroup.Size = new Size(446, 38);
             cmbGroup.TabIndex = 61;
             // 
             // lblGroup

@@ -27,6 +27,9 @@ namespace Electronic_Journal.Forms.Pages
 
             btnBack.Click += btnBack_Click;
 
+            btnGrades.Click += btnGrades_Click;
+            btnAttendance.Click += btnAttendance_Click;
+
             dgvJournal.BackgroundColor = Color.White;
             dgvJournal.BorderStyle = BorderStyle.None;
             dgvJournal.CellBorderStyle = DataGridViewCellBorderStyle.Single;
@@ -64,6 +67,42 @@ namespace Electronic_Journal.Forms.Pages
             dgvJournal.CellEndEdit += dgvJournal_CellEndEdit;
 
 
+        }
+
+        private void btnGrades_Click(object sender, EventArgs e)
+        {
+            _attendanceMode = false;
+
+            ClearLessonCells();
+
+            dgvJournal.Columns["colTotal"].Visible = true;
+
+            LoadGrades();
+        }
+
+        private void btnAttendance_Click(object sender, EventArgs e)
+        {
+            _attendanceMode = true;
+
+            ClearLessonCells();
+
+            dgvJournal.Columns["colTotal"].Visible = false;
+
+            LoadAttendance();
+        }
+
+        private void ClearLessonCells()
+        {
+            foreach (DataGridViewRow row in dgvJournal.Rows)
+            {
+                foreach (DataGridViewColumn column in dgvJournal.Columns)
+                {
+                    if (column.Name.StartsWith("lesson_"))
+                    {
+                        row.Cells[column.Index].Value = null;
+                    }
+                }
+            }
         }
         private void LoadStudents()
         {
@@ -119,6 +158,43 @@ namespace Electronic_Journal.Forms.Pages
 
             UpdateTotalScores();
         }
+
+        private void LoadAttendance()
+        {
+            var attendanceList = JournalService.GetAttendance(
+                _disciplineId,
+                _groupId
+            );
+
+            foreach (var attendance in attendanceList)
+            {
+                foreach (DataGridViewRow row in dgvJournal.Rows)
+                {
+                    if ((int)row.Tag != attendance.StudentId)
+                        continue;
+
+                    foreach (DataGridViewColumn column in dgvJournal.Columns)
+                    {
+                        if (!column.Name.StartsWith("lesson_"))
+                            continue;
+
+                        int scheduleId = int.Parse(
+                            column.Name.Replace("lesson_", "")
+                        );
+
+                        if (scheduleId == attendance.ScheduleId)
+                        {
+                            row.Cells[column.Index].Value =
+                                attendance.AttendanceStatus == "Присутній" ? "+" : "-";
+
+                            break;
+                        }
+                    }
+
+                    break;
+                }
+            }
+        }
         private void UpdateTotalScores()
         {
             foreach (DataGridViewRow row in dgvJournal.Rows)
@@ -171,20 +247,129 @@ namespace Electronic_Journal.Forms.Pages
 
             var row = dgvJournal.Rows[e.RowIndex];
 
-            if (row.Tag == null || column.Tag is not DateTime lessonDate)
+            if (row.Tag == null)
                 return;
+
+            DateTime lessonDate = column.Tag is DateTime date
+                ? date
+                : DateTime.MinValue;
 
             string value = Convert.ToString(
                 row.Cells[e.ColumnIndex].Value
             )?.Trim() ?? "";
 
-            // Якщо клітинка порожня — поки нічого не зберігаємо
-            if (value == "")
+            // Режим відвідуваності
+            if (_attendanceMode)
+            {
+                int scheduleId = int.Parse(
+                    column.Name.Replace("lesson_", "")
+                );
+
+                try
+                {
+                    if (value == "")
+                    {
+                        JournalService.DeleteAttendance(
+                            (int)row.Tag,
+                            scheduleId
+                        );
+                    }
+                    else if (value == "+")
+                    {
+                        JournalService.SaveAttendance(
+                            (int)row.Tag,
+                            scheduleId,
+                            "Присутній"
+                        );
+                    }
+                    else if (value == "=")
+                    {
+                        JournalService.SaveAttendance(
+                            (int)row.Tag,
+                            scheduleId,
+                            "Присутній"
+                        );
+                    }
+                    else if (value == "-")
+                    {
+                        JournalService.SaveAttendance(
+                            (int)row.Tag,
+                            scheduleId,
+                            "Відсутній"
+                        );
+                    }
+                    else if (value == "_")
+                    {
+                        JournalService.SaveAttendance(
+                            (int)row.Tag,
+                            scheduleId,
+                            "Відсутній"
+                        );
+                    }
+                    else
+                    {
+                        MessageBox.Show("Введіть тільки + або -.");
+                        LoadAttendance();
+                        return;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(
+                        $"Не вдалося зберегти відвідуваність:\n{ex.Message}",
+                        "Помилка",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error
+                    );
+
+                    LoadAttendance();
+                }
+
                 return;
+            }
+
+            if (!_attendanceMode && lessonDate == DateTime.MinValue)
+                return;
+            // Якщо клітинка порожня — видаляємо оцінку
+            if (value == "")
+            {
+                try
+                {
+                    JournalService.DeleteGrade(
+                        (int)row.Tag,
+                        _disciplineId,
+                        _currentUser.TeacherId!.Value,
+                        lessonDate
+                    );
+
+                    UpdateTotalScores();
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show(
+                        $"Не вдалося видалити оцінку:\n{ex.Message}",
+                        "Помилка",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Error
+                    );
+
+                    LoadGrades();
+                }
+
+                return;
+            }
 
             if (!decimal.TryParse(value, out decimal grade))
             {
                 MessageBox.Show("Введіть числову оцінку.");
+                return;
+            }
+
+            if (grade < 0)
+            {
+                MessageBox.Show("Оцінка не може бути від'ємною.");
+
+                LoadGrades();
                 return;
             }
 
@@ -291,6 +476,8 @@ namespace Electronic_Journal.Forms.Pages
 
         private readonly int _disciplineId;
         private readonly int _groupId;
+
+        private bool _attendanceMode = false;
 
         private void button1_Click(object sender, EventArgs e)
         {
