@@ -30,7 +30,8 @@ namespace Electronic_Journal
             {
                 btnHome,
                 btnSchedule,
-                btnSubjects
+                btnSubjects,
+                btnSettings
             };
 
             foreach (Button button in buttons)
@@ -139,6 +140,10 @@ namespace Electronic_Journal
 
                 case "btnSubjects":
                     LoadPage(new TeacherSubjectPage(_currentUser, LoadPage));
+                    break;
+
+                case "btnSettings":
+                    LoadPage(new TeacherSettingPage(_currentUser));
                     break;
             }
         }

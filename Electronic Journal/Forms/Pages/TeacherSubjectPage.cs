@@ -7,6 +7,7 @@ using System.Text;
 using System.Windows.Forms;
 using Electronic_Journal.Models;
 using Electronic_Journal.Data;
+using Electronic_Journal.Forms;
 
 namespace Electronic_Journal.Forms.Pages
 {
@@ -29,18 +30,21 @@ namespace Electronic_Journal.Forms.Pages
         }
         private void dgvSubjects_CellContentClick(object sender, DataGridViewCellEventArgs e)
         {
-            if (e.RowIndex < 0)
+            if (e.RowIndex < 0 || e.ColumnIndex < 0)
                 return;
 
-            if (dgvSubjects.Columns[e.ColumnIndex].Name == "colJournal")
+            int disciplineId = (int)dgvSubjects.Rows[e.RowIndex].Tag;
+
+            var subject = DisciplineService.GetDisciplineById(disciplineId);
+
+            if (subject == null)
+                return;
+
+            string columnName = dgvSubjects.Columns[e.ColumnIndex].Name;
+
+            // Відкриття журналу
+            if (columnName == "colJournal")
             {
-                int disciplineId = (int)dgvSubjects.Rows[e.RowIndex].Tag;
-
-                var subject = DisciplineService.GetDisciplineById(disciplineId);
-
-                if (subject == null)
-                    return;
-
                 var journalPage = new TeacherJournalPage(
                     _currentUser,
                     subject.DisciplineId,
@@ -49,6 +53,17 @@ namespace Electronic_Journal.Forms.Pages
                 );
 
                 _loadPage(journalPage);
+            }
+
+            // Керування заняттями
+            else if (columnName == "colActions")
+            {
+                using (EditLessonForm form = new EditLessonForm(
+                    subject.DisciplineId,
+                    subject.GroupId))
+                {
+                    form.ShowDialog();
+                }
             }
         }
 

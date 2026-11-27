@@ -8,8 +8,9 @@ namespace Electronic_Journal.Models
     {
         public int StudentId { get; set; }
 
-        public int ScheduleId { get; set; }
+        public int LessonId { get; set; }
 
         public string AttendanceStatus { get; set; } = "";
     }
 }
+

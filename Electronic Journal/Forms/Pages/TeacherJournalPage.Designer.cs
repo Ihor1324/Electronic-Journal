@@ -91,7 +91,7 @@
             btnBack.TabIndex = 28;
             btnBack.Text = "Назад";
             btnBack.UseVisualStyleBackColor = false;
-            btnBack.Click += button1_Click;
+            btnBack.Click += btnBack_Click;
             // 
             // dgvJournal
             // 

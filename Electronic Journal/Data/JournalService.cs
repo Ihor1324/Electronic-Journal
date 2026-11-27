@@ -7,9 +7,10 @@ namespace Electronic_Journal.Data
 {
     public static class JournalService
     {
+
         public static List<JournalLesson> GetLessons(
-        int disciplineId,
-        int groupId)
+            int disciplineId,
+            int groupId)
         {
             var lessons = new List<JournalLesson>();
 
@@ -17,16 +18,21 @@ namespace Electronic_Journal.Data
             {
                 string query = @"
             SELECT
-                s.schedule_id,
-                s.lesson_date,
-                s.lesson_topic,
+                jl.lesson_id,
+                jl.discipline_id,
+                jl.group_id,
+                jl.lesson_type_id,
+                jl.lesson_number,
+                jl.lesson_topic,
                 lt.type_name
-            FROM dbo.Schedule s
+            FROM dbo.JournalLesson jl
             INNER JOIN dbo.LessonType lt
-                ON s.lesson_type_id = lt.lesson_type_id
-            WHERE s.discipline_id = @DisciplineId
-                AND s.group_id = @GroupId
-            ORDER BY s.lesson_date;";
+                ON jl.lesson_type_id = lt.lesson_type_id
+            WHERE jl.discipline_id = @DisciplineId
+              AND jl.group_id = @GroupId
+            ORDER BY
+                jl.lesson_type_id,
+                jl.lesson_number;";
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
@@ -41,12 +47,15 @@ namespace Electronic_Journal.Data
                         {
                             lessons.Add(new JournalLesson
                             {
-                                ScheduleId = reader.GetInt32(0),
-                                LessonDate = reader.GetDateTime(1),
-                                LessonTopic = reader.IsDBNull(2)
+                                LessonId = reader.GetInt32(0),
+                                DisciplineId = reader.GetInt32(1),
+                                GroupId = reader.GetInt32(2),
+                                LessonTypeId = reader.GetInt32(3),
+                                LessonNumber = reader.GetInt32(4),
+                                LessonTopic = reader.IsDBNull(5)
                                     ? "Тема не вказана"
-                                    : reader.GetString(2),
-                                LessonType = reader.GetString(3)
+                                    : reader.GetString(5),
+                                LessonType = reader.GetString(6)
                             });
                         }
                     }
@@ -55,10 +64,12 @@ namespace Electronic_Journal.Data
 
             return lessons;
         }
+
+
         public static List<JournalGrade> GetGrades(
-    int disciplineId,
-    int groupId,
-    int teacherId)
+            int disciplineId,
+            int groupId,
+            int teacherId)
         {
             var grades = new List<JournalGrade>();
 
@@ -66,24 +77,24 @@ namespace Electronic_Journal.Data
             {
                 string query = @"
             SELECT
-                gr.student_id,
-                gr.discipline_id,
-                gr.grade_date,
-                gr.grade_value
-            FROM dbo.Grade gr
+                jg.student_id,
+                jg.lesson_id,
+                jg.grade_value,
+                jg.description
+            FROM dbo.JournalGrade jg
+            INNER JOIN dbo.JournalLesson jl
+                ON jg.lesson_id = jl.lesson_id
             INNER JOIN dbo.Student s
-                ON gr.student_id = s.student_id
-            WHERE gr.discipline_id = @DisciplineId
-                AND s.group_id = @GroupId
-                AND gr.teacher_id = @TeacherId
-                AND s.is_active = 1
-            ORDER BY gr.grade_date;";
+                ON jg.student_id = s.student_id
+            WHERE jl.discipline_id = @DisciplineId
+              AND jl.group_id = @GroupId
+              AND s.is_active = 1
+            ORDER BY jl.lesson_type_id, jl.lesson_number;";
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
                     command.Parameters.AddWithValue("@DisciplineId", disciplineId);
                     command.Parameters.AddWithValue("@GroupId", groupId);
-                    command.Parameters.AddWithValue("@TeacherId", teacherId);
 
                     connection.Open();
 
@@ -94,9 +105,11 @@ namespace Electronic_Journal.Data
                             grades.Add(new JournalGrade
                             {
                                 StudentId = reader.GetInt32(0),
-                                DisciplineId = reader.GetInt32(1),
-                                GradeDate = reader.GetDateTime(2),
-                                GradeValue = Convert.ToDecimal(reader.GetValue(3))
+                                LessonId = reader.GetInt32(1),
+                                GradeValue = Convert.ToDecimal(reader.GetValue(2)),
+                                Description = reader.IsDBNull(3)
+                                    ? string.Empty
+                                    : reader.GetString(3)
                             });
                         }
                     }
@@ -105,13 +118,13 @@ namespace Electronic_Journal.Data
 
             return grades;
         }
+
+
         public static void SaveGrade(
-                int studentId,
-                int disciplineId,
-                int teacherId,
-                decimal gradeValue,
-                DateTime gradeDate)
-            {
+            int studentId,
+            int lessonId,
+            decimal gradeValue)
+        {
             if (gradeValue < 0)
             {
                 throw new ArgumentOutOfRangeException(
@@ -119,82 +132,35 @@ namespace Electronic_Journal.Data
                     "Оцінка не може бути від'ємною."
                 );
             }
+
             using (SqlConnection connection = DatabaseConnection.GetConnection())
             {
-                connection.Open();
-
                 string query = @"
             IF EXISTS (
                 SELECT 1
-                FROM dbo.Grade
+                FROM dbo.JournalGrade
                 WHERE student_id = @StudentId
-                  AND discipline_id = @DisciplineId
-                  AND teacher_id = @TeacherId
-                  AND grade_date = @GradeDate
+                  AND lesson_id = @LessonId
             )
             BEGIN
-                UPDATE dbo.Grade
+                UPDATE dbo.JournalGrade
                 SET grade_value = @GradeValue
                 WHERE student_id = @StudentId
-                  AND discipline_id = @DisciplineId
-                  AND teacher_id = @TeacherId
-                  AND grade_date = @GradeDate;
+                  AND lesson_id = @LessonId;
             END
             ELSE
             BEGIN
-                INSERT INTO dbo.Grade
-                (
-                    student_id,
-                    discipline_id,
-                    teacher_id,
-                    grade_value,
-                    grade_date,
-                    description
-                )
+                INSERT INTO dbo.JournalGrade
+                    (student_id, lesson_id, grade_value, description)
                 VALUES
-                (
-                    @StudentId,
-                    @DisciplineId,
-                    @TeacherId,
-                    @GradeValue,
-                    @GradeDate,
-                    N'Оцінка за заняття'
-                );
+                    (@StudentId, @LessonId, @GradeValue, N'Оцінка за заняття');
             END";
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
                     command.Parameters.AddWithValue("@StudentId", studentId);
-                    command.Parameters.AddWithValue("@DisciplineId", disciplineId);
-                    command.Parameters.AddWithValue("@TeacherId", teacherId);
+                    command.Parameters.AddWithValue("@LessonId", lessonId);
                     command.Parameters.AddWithValue("@GradeValue", gradeValue);
-                    command.Parameters.AddWithValue("@GradeDate", gradeDate.Date);
-
-                    command.ExecuteNonQuery();
-                }
-            }
-        }
-        public static void DeleteGrade(
-            int studentId,
-            int disciplineId,
-            int teacherId,
-            DateTime gradeDate)
-        {
-            using (SqlConnection connection = DatabaseConnection.GetConnection())
-            {
-                string query = @"
-            DELETE FROM dbo.Grade
-            WHERE student_id = @StudentId
-              AND discipline_id = @DisciplineId
-              AND teacher_id = @TeacherId
-              AND grade_date = @GradeDate;";
-
-                using (SqlCommand command = new SqlCommand(query, connection))
-                {
-                    command.Parameters.AddWithValue("@StudentId", studentId);
-                    command.Parameters.AddWithValue("@DisciplineId", disciplineId);
-                    command.Parameters.AddWithValue("@TeacherId", teacherId);
-                    command.Parameters.AddWithValue("@GradeDate", gradeDate.Date);
 
                     connection.Open();
                     command.ExecuteNonQuery();
@@ -202,9 +168,34 @@ namespace Electronic_Journal.Data
             }
         }
 
+
+        public static void DeleteGrade(
+            int studentId,
+            int lessonId)
+        {
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            {
+                string query = @"
+            DELETE FROM dbo.JournalGrade
+            WHERE student_id = @StudentId
+              AND lesson_id = @LessonId;";
+
+                using (SqlCommand command = new SqlCommand(query, connection))
+                {
+                    command.Parameters.AddWithValue("@StudentId", studentId);
+                    command.Parameters.AddWithValue("@LessonId", lessonId);
+
+                    connection.Open();
+                    command.ExecuteNonQuery();
+                }
+            }
+        }
+
+
+
         public static List<JournalAttendance> GetAttendance(
-    int disciplineId,
-    int groupId)
+            int disciplineId,
+            int groupId)
         {
             var attendanceList = new List<JournalAttendance>();
 
@@ -212,16 +203,16 @@ namespace Electronic_Journal.Data
             {
                 string query = @"
             SELECT
-                a.student_id,
-                a.schedule_id,
-                a.attendance_status
-            FROM dbo.Attendance a
-            INNER JOIN dbo.Schedule sc
-                ON a.schedule_id = sc.schedule_id
+                ja.student_id,
+                ja.lesson_id,
+                ja.attendance_status
+            FROM dbo.JournalAttendance ja
+            INNER JOIN dbo.JournalLesson jl
+                ON ja.lesson_id = jl.lesson_id
             INNER JOIN dbo.Student s
-                ON a.student_id = s.student_id
-            WHERE sc.discipline_id = @DisciplineId
-              AND sc.group_id = @GroupId
+                ON ja.student_id = s.student_id
+            WHERE jl.discipline_id = @DisciplineId
+              AND jl.group_id = @GroupId
               AND s.is_active = 1;";
 
                 using (SqlCommand command = new SqlCommand(query, connection))
@@ -238,7 +229,7 @@ namespace Electronic_Journal.Data
                             attendanceList.Add(new JournalAttendance
                             {
                                 StudentId = reader.GetInt32(0),
-                                ScheduleId = reader.GetInt32(1),
+                                LessonId = reader.GetInt32(1),
                                 AttendanceStatus = reader.GetString(2)
                             });
                         }
@@ -249,10 +240,12 @@ namespace Electronic_Journal.Data
             return attendanceList;
         }
 
+
+
         public static void SaveAttendance(
-    int studentId,
-    int scheduleId,
-    string status)
+            int studentId,
+            int lessonId,
+            string status)
         {
             if (status != "Присутній" && status != "Відсутній")
                 throw new ArgumentException("Некоректний статус відвідуваності.");
@@ -262,29 +255,28 @@ namespace Electronic_Journal.Data
                 string query = @"
             IF EXISTS (
                 SELECT 1
-                FROM dbo.Attendance
+                FROM dbo.JournalAttendance
                 WHERE student_id = @StudentId
-                  AND schedule_id = @ScheduleId
+                  AND lesson_id = @LessonId
             )
             BEGIN
-                UPDATE dbo.Attendance
-                SET attendance_status = @Status,
-                    absence_reason = NULL
+                UPDATE dbo.JournalAttendance
+                SET attendance_status = @Status
                 WHERE student_id = @StudentId
-                  AND schedule_id = @ScheduleId;
+                  AND lesson_id = @LessonId;
             END
             ELSE
             BEGIN
-                INSERT INTO dbo.Attendance
-                    (student_id, schedule_id, attendance_status, absence_reason)
+                INSERT INTO dbo.JournalAttendance
+                    (student_id, lesson_id, attendance_status)
                 VALUES
-                    (@StudentId, @ScheduleId, @Status, NULL);
+                    (@StudentId, @LessonId, @Status);
             END";
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
                     command.Parameters.AddWithValue("@StudentId", studentId);
-                    command.Parameters.AddWithValue("@ScheduleId", scheduleId);
+                    command.Parameters.AddWithValue("@LessonId", lessonId);
                     command.Parameters.AddWithValue("@Status", status);
 
                     connection.Open();
@@ -292,22 +284,142 @@ namespace Electronic_Journal.Data
                 }
             }
         }
-        public static void DeleteAttendance(int studentId, int scheduleId)
+
+
+        public static void DeleteAttendance(
+            int studentId,
+            int lessonId)
         {
             using (SqlConnection connection = DatabaseConnection.GetConnection())
             {
                 string query = @"
-            DELETE FROM dbo.Attendance
+            DELETE FROM dbo.JournalAttendance
             WHERE student_id = @StudentId
-              AND schedule_id = @ScheduleId;";
+              AND lesson_id = @LessonId;";
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
                     command.Parameters.AddWithValue("@StudentId", studentId);
-                    command.Parameters.AddWithValue("@ScheduleId", scheduleId);
+                    command.Parameters.AddWithValue("@LessonId", lessonId);
 
                     connection.Open();
                     command.ExecuteNonQuery();
+                }
+            }
+        }
+        public static void CreateLesson(
+    int disciplineId,
+    int groupId,
+    int lessonTypeId,
+    int lessonNumber,
+    string description)
+        {
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            {
+                string query = @"
+            INSERT INTO dbo.JournalLesson
+                (discipline_id, group_id, lesson_type_id,
+                 lesson_number, lesson_topic)
+            VALUES
+                (@DisciplineId, @GroupId, @LessonTypeId,
+                 @LessonNumber, @Description);";
+
+                using (SqlCommand command = new SqlCommand(query, connection))
+                {
+                    command.Parameters.AddWithValue("@DisciplineId", disciplineId);
+                    command.Parameters.AddWithValue("@GroupId", groupId);
+                    command.Parameters.AddWithValue("@LessonTypeId", lessonTypeId);
+                    command.Parameters.AddWithValue("@LessonNumber", lessonNumber);
+                    command.Parameters.AddWithValue("@Description",
+                        string.IsNullOrWhiteSpace(description)
+                            ? DBNull.Value
+                            : description);
+
+                    connection.Open();
+                    command.ExecuteNonQuery();
+                }
+            }
+        }
+        public static void UpdateLesson(
+    int lessonId,
+    int lessonTypeId,
+    int lessonNumber,
+    string description)
+        {
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            {
+                string query = @"
+            UPDATE dbo.JournalLesson
+            SET lesson_type_id = @LessonTypeId,
+                lesson_number = @LessonNumber,
+                lesson_topic = @Description
+            WHERE lesson_id = @LessonId;";
+
+                using (SqlCommand command = new SqlCommand(query, connection))
+                {
+                    command.Parameters.AddWithValue("@LessonId", lessonId);
+                    command.Parameters.AddWithValue("@LessonTypeId", lessonTypeId);
+                    command.Parameters.AddWithValue("@LessonNumber", lessonNumber);
+                    command.Parameters.AddWithValue(
+                        "@Description",
+                        string.IsNullOrWhiteSpace(description)
+                            ? DBNull.Value
+                            : description);
+
+                    connection.Open();
+                    int affected = command.ExecuteNonQuery();
+
+                    if (affected == 0)
+                        throw new Exception("Заняття не знайдено.");
+                }
+            }
+        }
+        public static void DeleteLesson(int lessonId)
+        {
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            {
+                connection.Open();
+
+                using (SqlTransaction transaction = connection.BeginTransaction())
+                {
+                    try
+                    {
+                        // Видаляємо оцінки
+                        using (SqlCommand command = new SqlCommand(
+                            "DELETE FROM dbo.JournalGrade WHERE lesson_id = @LessonId",
+                            connection, transaction))
+                        {
+                            command.Parameters.AddWithValue("@LessonId", lessonId);
+                            command.ExecuteNonQuery();
+                        }
+
+                        // Видаляємо відвідуваність
+                        using (SqlCommand command = new SqlCommand(
+                            "DELETE FROM dbo.JournalAttendance WHERE lesson_id = @LessonId",
+                            connection, transaction))
+                        {
+                            command.Parameters.AddWithValue("@LessonId", lessonId);
+                            command.ExecuteNonQuery();
+                        }
+
+                        // Видаляємо саме заняття
+                        using (SqlCommand command = new SqlCommand(
+                            "DELETE FROM dbo.JournalLesson WHERE lesson_id = @LessonId",
+                            connection, transaction))
+                        {
+                            command.Parameters.AddWithValue("@LessonId", lessonId);
+
+                            if (command.ExecuteNonQuery() == 0)
+                                throw new Exception("Заняття не знайдено.");
+                        }
+
+                        transaction.Commit();
+                    }
+                    catch
+                    {
+                        transaction.Rollback();
+                        throw;
+                    }
                 }
             }
         }

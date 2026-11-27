@@ -7,6 +7,7 @@ using System.Text;
 using System.Windows.Forms;
 using Electronic_Journal.Models;
 using Electronic_Journal.Data;
+using Electronic_Journal.Forms;
 
 namespace Electronic_Journal.Forms.Pages
 {
@@ -60,6 +61,7 @@ namespace Electronic_Journal.Forms.Pages
                 DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
 
             ConfigureJournalColumns();
+            UpdateTabStyles();
             LoadLessons();
             LoadStudents();
             LoadGrades();   
@@ -73,6 +75,8 @@ namespace Electronic_Journal.Forms.Pages
         {
             _attendanceMode = false;
 
+            UpdateTabStyles();
+
             ClearLessonCells();
 
             dgvJournal.Columns["colTotal"].Visible = true;
@@ -84,12 +88,34 @@ namespace Electronic_Journal.Forms.Pages
         {
             _attendanceMode = true;
 
+            UpdateTabStyles();
+
             ClearLessonCells();
 
             dgvJournal.Columns["colTotal"].Visible = false;
 
             LoadAttendance();
         }
+
+        private void UpdateTabStyles()
+        {
+            btnGrades.BackColor = !_attendanceMode
+                ? Color.FromArgb(37, 99, 235)
+                : Color.FromArgb(226, 232, 240);
+
+            btnGrades.ForeColor = !_attendanceMode
+                ? Color.White
+                : Color.FromArgb(30, 41, 59);
+
+            btnAttendance.BackColor = _attendanceMode
+                ? Color.FromArgb(37, 99, 235)
+                : Color.FromArgb(226, 232, 240);
+
+            btnAttendance.ForeColor = _attendanceMode
+                ? Color.White
+                : Color.FromArgb(30, 41, 59);
+        }
+
 
         private void ClearLessonCells()
         {
@@ -126,6 +152,7 @@ namespace Electronic_Journal.Forms.Pages
 
             dgvJournal.ClearSelection();
         }
+
         private void LoadGrades()
         {
             var grades = JournalService.GetGrades(
@@ -143,9 +170,8 @@ namespace Electronic_Journal.Forms.Pages
 
                     foreach (DataGridViewColumn column in dgvJournal.Columns)
                     {
-                        if (column.Name.StartsWith("lesson_") &&
-                            column.Tag is DateTime lessonDate &&
-                            lessonDate.Date == grade.GradeDate.Date)
+                        if (column.Tag is JournalLesson lesson &&
+                            lesson.LessonId == grade.LessonId)
                         {
                             row.Cells[column.Index].Value = grade.GradeValue;
                             break;
@@ -158,6 +184,7 @@ namespace Electronic_Journal.Forms.Pages
 
             UpdateTotalScores();
         }
+
 
         private void LoadAttendance()
         {
@@ -178,11 +205,8 @@ namespace Electronic_Journal.Forms.Pages
                         if (!column.Name.StartsWith("lesson_"))
                             continue;
 
-                        int scheduleId = int.Parse(
-                            column.Name.Replace("lesson_", "")
-                        );
-
-                        if (scheduleId == attendance.ScheduleId)
+                        if (column.Tag is JournalLesson lesson &&
+                            lesson.LessonId == attendance.LessonId)
                         {
                             row.Cells[column.Index].Value =
                                 attendance.AttendanceStatus == "Присутній" ? "+" : "-";
@@ -250,10 +274,6 @@ namespace Electronic_Journal.Forms.Pages
             if (row.Tag == null)
                 return;
 
-            DateTime lessonDate = column.Tag is DateTime date
-                ? date
-                : DateTime.MinValue;
-
             string value = Convert.ToString(
                 row.Cells[e.ColumnIndex].Value
             )?.Trim() ?? "";
@@ -261,7 +281,7 @@ namespace Electronic_Journal.Forms.Pages
             // Режим відвідуваності
             if (_attendanceMode)
             {
-                int scheduleId = int.Parse(
+                int lessonId = int.Parse(
                     column.Name.Replace("lesson_", "")
                 );
 
@@ -271,14 +291,14 @@ namespace Electronic_Journal.Forms.Pages
                     {
                         JournalService.DeleteAttendance(
                             (int)row.Tag,
-                            scheduleId
+                            lessonId    
                         );
                     }
                     else if (value == "+")
                     {
                         JournalService.SaveAttendance(
                             (int)row.Tag,
-                            scheduleId,
+                            lessonId,
                             "Присутній"
                         );
                     }
@@ -286,7 +306,7 @@ namespace Electronic_Journal.Forms.Pages
                     {
                         JournalService.SaveAttendance(
                             (int)row.Tag,
-                            scheduleId,
+                            lessonId,
                             "Присутній"
                         );
                     }
@@ -294,7 +314,7 @@ namespace Electronic_Journal.Forms.Pages
                     {
                         JournalService.SaveAttendance(
                             (int)row.Tag,
-                            scheduleId,
+                            lessonId,
                             "Відсутній"
                         );
                     }
@@ -302,7 +322,7 @@ namespace Electronic_Journal.Forms.Pages
                     {
                         JournalService.SaveAttendance(
                             (int)row.Tag,
-                            scheduleId,
+                            lessonId,
                             "Відсутній"
                         );
                     }
@@ -328,8 +348,6 @@ namespace Electronic_Journal.Forms.Pages
                 return;
             }
 
-            if (!_attendanceMode && lessonDate == DateTime.MinValue)
-                return;
             // Якщо клітинка порожня — видаляємо оцінку
             if (value == "")
             {
@@ -337,9 +355,7 @@ namespace Electronic_Journal.Forms.Pages
                 {
                     JournalService.DeleteGrade(
                         (int)row.Tag,
-                        _disciplineId,
-                        _currentUser.TeacherId!.Value,
-                        lessonDate
+                        ((JournalLesson)column.Tag).LessonId
                     );
 
                     UpdateTotalScores();
@@ -377,10 +393,8 @@ namespace Electronic_Journal.Forms.Pages
             {
                 JournalService.SaveGrade(
                     (int)row.Tag,
-                    _disciplineId,
-                    _currentUser.TeacherId!.Value,
-                    grade,
-                    lessonDate
+                    ((JournalLesson)column.Tag).LessonId,
+                    grade
                 );
 
                 UpdateTotalScores();
@@ -396,16 +410,17 @@ namespace Electronic_Journal.Forms.Pages
             }
         }
 
-        private void AddLessonColumn(int scheduleId, DateTime date, string topic, string lessonType)
+
+        private void AddLessonColumn(JournalLesson lesson)
         {
             var column = new DataGridViewTextBoxColumn
             {
-                Name = $"lesson_{scheduleId}",
-                HeaderText = $"{date:dd.MM}\n{topic}\n{lessonType}",
+                Name = $"lesson_{lesson.LessonId}",
+                HeaderText = $"{lesson.LessonType} №{lesson.LessonNumber}",
                 Width = 140,
                 ReadOnly = false,
                 SortMode = DataGridViewColumnSortMode.NotSortable,
-                Tag = date.Date
+                Tag = lesson
             };
 
             dgvJournal.Columns.Insert(
@@ -413,6 +428,8 @@ namespace Electronic_Journal.Forms.Pages
                 column
             );
         }
+
+
 
         private void LoadLessons()
         {
@@ -423,14 +440,10 @@ namespace Electronic_Journal.Forms.Pages
 
             foreach (var lesson in lessons)
             {
-                AddLessonColumn(
-                    lesson.ScheduleId,
-                    lesson.LessonDate,
-                    lesson.LessonTopic,
-                    lesson.LessonType
-                );
+                AddLessonColumn(lesson);
             }
         }
+
 
 
         private void btnBack_Click(object sender, EventArgs e)
@@ -481,7 +494,12 @@ namespace Electronic_Journal.Forms.Pages
 
         private void button1_Click(object sender, EventArgs e)
         {
-
+            using (EditLessonForm form = new EditLessonForm(
+                _disciplineId,
+                _groupId))
+            {
+                form.ShowDialog();
+            }
         }
     }
 }
