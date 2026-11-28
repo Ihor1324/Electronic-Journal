@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Data;
 using System.Collections.Generic;
 using Microsoft.Data.SqlClient;
 using Electronic_Journal.Models;
@@ -422,6 +423,46 @@ namespace Electronic_Journal.Data
                     }
                 }
             }
+        }
+        public static DataTable GetStudentGradeTotals(int studentId)
+        {
+            DataTable result = new DataTable();
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            {
+                string query = @"
+            SELECT
+                d.discipline_name AS Subject,
+                COALESCE(SUM(jg.grade_value), 0) AS Total
+            FROM dbo.Student s
+            INNER JOIN dbo.Discipline d
+                ON d.group_id = s.group_id
+                AND d.is_active = 1
+            LEFT JOIN dbo.JournalLesson jl
+                ON jl.discipline_id = d.discipline_id
+                AND jl.group_id = s.group_id
+            LEFT JOIN dbo.JournalGrade jg
+                ON jg.lesson_id = jl.lesson_id
+                AND jg.student_id = s.student_id
+            WHERE s.student_id = @StudentId
+                AND s.is_active = 1
+            GROUP BY d.discipline_id, d.discipline_name
+            ORDER BY d.discipline_name;";
+
+                using (SqlCommand command = new SqlCommand(query, connection))
+                {
+                    command.Parameters.AddWithValue("@StudentId", studentId);
+
+                    connection.Open();
+
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    {
+                        result.Load(reader);
+                    }
+                }
+            }
+
+            return result;
         }
     }
 }

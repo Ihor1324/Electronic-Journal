@@ -252,5 +252,77 @@ namespace Electronic_Journal.Data
                 }
             }
         }
+        public static void UpdateStudentAccount(
+    int userId,
+    string username,
+    string? newPassword)
+        {
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            {
+                connection.Open();
+
+                using (SqlTransaction transaction = connection.BeginTransaction())
+                {
+                    try
+                    {
+                        string checkQuery = @"
+                    SELECT COUNT(*)
+                    FROM dbo.UserAccount
+                    WHERE username = @username
+                      AND user_id <> @userId;";
+
+                        using (SqlCommand command =
+                            new SqlCommand(checkQuery, connection, transaction))
+                        {
+                            command.Parameters.Add("@username",
+                                System.Data.SqlDbType.NVarChar, 50).Value = username;
+
+                            command.Parameters.Add("@userId",
+                                System.Data.SqlDbType.Int).Value = userId;
+
+                            if ((int)command.ExecuteScalar() > 0)
+                                throw new Exception("Такий логін уже використовується.");
+                        }
+
+                        string query = string.IsNullOrWhiteSpace(newPassword)
+                            ? @"UPDATE dbo.UserAccount
+                        SET username = @username
+                        WHERE user_id = @userId AND user_role = 'Student';"
+                            : @"UPDATE dbo.UserAccount
+                        SET username = @username,
+                            password_hash = @passwordHash
+                        WHERE user_id = @userId AND user_role = 'Student';";
+
+                        using (SqlCommand command =
+                            new SqlCommand(query, connection, transaction))
+                        {
+                            command.Parameters.Add("@username",
+                                System.Data.SqlDbType.NVarChar, 50).Value = username;
+
+                            command.Parameters.Add("@userId",
+                                System.Data.SqlDbType.Int).Value = userId;
+
+                            if (!string.IsNullOrWhiteSpace(newPassword))
+                            {
+                                string hash = PasswordHasher.HashPassword(newPassword);
+
+                                command.Parameters.Add("@passwordHash",
+                                    System.Data.SqlDbType.NVarChar, 512).Value = hash;
+                            }
+
+                            if (command.ExecuteNonQuery() != 1)
+                                throw new Exception("Обліковий запис студента не знайдено.");
+
+                            transaction.Commit();
+                        }
+                    }
+                    catch
+                    {
+                        transaction.Rollback();
+                        throw;
+                    }
+                }
+            }
+        }
     }
 }
